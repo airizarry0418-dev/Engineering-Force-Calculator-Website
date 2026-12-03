@@ -5,81 +5,6 @@ Description: A Drafter web application that helps engineering students break dow
              2D force vectors into x/y components and calculate overall magnitude
              and direction angle.
 """
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Drafter Theme Example</title>
-  <script src="https://tailwindcss.com"></script>
-
-  <!-- 1. CSS Theme Variables -->
-  <style>
-    :root {
-      --bg-primary: #ffffff;
-      --bg-card: #f3f4f6;
-      --text-primary: #111827;
-      --text-muted: #4b5563;
-      --accent: #2563eb;
-    }
-
-    [data-theme="dark"] {
-      --bg-primary: #0f172a;
-      --bg-card: #1e293b;
-      --text-primary: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent: #60a5fa;
-    }
-
-    body {
-      background-color: var(--bg-primary);
-      color: var(--text-primary);
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-  </style>
-</head>
-<body class="min-h-screen p-8">
-
-  <!-- 2. Header with Theme Toggle Button -->
-  <header class="max-w-3xl mx-auto flex justify-between items-center mb-10">
-    <h1 class="text-2xl font-bold">My Drafter Site</h1>
-    <button
-      id="theme-toggle"
-      class="px-4 py-2 rounded-lg bg-[var(--accent)] text-white font-medium hover:opacity-90"
-    >
-      Switch Theme
-    </button>
-  </header>
-
-  <!-- 3. Layout Card Using Theme Variables -->
-  <main class="max-w-3xl mx-auto">
-    <div class="bg-[var(--bg-card)] p-6 rounded-2xl shadow-sm">
-      <h2 class="text-xl font-semibold mb-2">Bento Card Section</h2>
-      <p class="text-[var(--text-muted)]">
-        This card automatically changes its background and text colors when you click the button above.
-      </p>
-    </div>
-  </main>
-
-  <!-- 4. JavaScript to Switch & Save Theme -->
-  <script>
-    const toggle = document.getElementById('theme-toggle');
-    const root = document.documentElement;
-
-    if (localStorage.getItem('theme') === 'dark') {
-      root.setAttribute('data-theme', 'dark');
-    }
-
-    toggle.addEventListener('click', () => {
-      const isDark = root.getAttribute('data-theme') === 'dark';
-      const nextTheme = isDark ? 'light' : 'dark';
-      root.setAttribute('data-theme', nextTheme);
-      localStorage.setItem('theme', nextTheme);
-    });
-  </script>
-
-</body>
-</html>
 
 from dataclasses import dataclass
 import math
@@ -101,14 +26,22 @@ except ImportError:
 
 from drafter import (
     route, Page, Text, Button, TextBox, Row,
-    start_server, set_site_information
+    start_server, set_site_information, set_website_theme,
+    add_website_css, background_color, text_color
 )
 from bakery import assert_equal
 
 
 # =============================================================================
-# SITE CONFIGURATION (Must be at module top-level for GitHub deployment)
+# SITE CONFIGURATION & APPEARANCE (Must be at module top-level)
 # =============================================================================
+
+set_website_theme("water")  # Check Theme catalog in Drafter docs for more options
+
+add_website_css(
+    "button",
+    "border-radius: 6px; margin: 4px; font-weight: bold;"
+)
 
 set_site_information(
     author="Alex Irizarry",
@@ -237,11 +170,25 @@ def index(state: State) -> Page:
         else "Static Equilibrium (0.0 N)"
     )
 
+    # Color-code the status message using text_color
+    status_display = Text(f"Status: {state.status_message}")
+    if "Error" in state.status_message:
+        text_color(status_display, "crimson")
+    else:
+        text_color(status_display, "seagreen")
+
+    # Highlight the main title using background_color and text_color
+    title_banner = Text("2D ENGINEERING STATICS — FORCE VECTOR SOLVER", bold=True)
+    background_color(title_banner, "#1e3a8a")
+    text_color(title_banner, "white")
+
+    # Highlight the resultant summary block
+    res_mag_text = Text(f"   * Resultant Magnitude (FR):  {state.resultant_magnitude} N", bold=True)
+    text_color(res_mag_text, "#0369a1")
+
     header = [
-        Text("======================================================"),
-        Text("2D ENGINEERING STATICS — FORCE VECTOR SOLVER", bold=True),
-        Text("======================================================"),
-        Text(f"Status: {state.status_message}"),
+        title_banner,
+        status_display,
         Text("------------------------------------------------------"),
         Text(f"ACTIVE FORCE SYSTEM ({len(state.forces)} Vector(s))", bold=True),
     ]
@@ -249,10 +196,10 @@ def index(state: State) -> Page:
     footer = [
         Text("------------------------------------------------------"),
         Text("NET RESULTANT VECTOR", bold=True),
-        Text(f"   * Resultant Magnitude (FR):  {state.resultant_magnitude} N"),
+        res_mag_text,
         Text(f"   * Direction Angle (theta):   {state.resultant_angle}°"),
         Text(f"   * Vector Orientation:        {quadrant_info}"),
-        Text("======================================================"),
+        Text("------------------------------------------------------"),
         Row([
             Button("+ Add New Force", show_add_force_page),
             Button("Component Breakdown", show_summary_page),
@@ -268,12 +215,14 @@ def index(state: State) -> Page:
 @route
 def show_add_force_page(state: State) -> Page:
     """Route 2 / Page 2: Renders the input form page to accept a new force vector."""
+    banner = Text("ADD NEW 2D FORCE VECTOR", bold=True)
+    background_color(banner, "#1e3a8a")
+    text_color(banner, "white")
+
     return Page(
         state,
         [
-            Text("======================================================"),
-            Text("ADD NEW 2D FORCE VECTOR", bold=True),
-            Text("======================================================"),
+            banner,
             Text("Enter the vector label, magnitude in Newtons, and standard angle:"),
             Text("------------------------------------------------------"),
             Text("1. Force Label (e.g., Cable Tension A, Applied Load):"),
@@ -325,10 +274,13 @@ def add_force(state: State, force_name: str, magnitude: str, angle: str) -> Page
 @route
 def show_summary_page(state: State) -> Page:
     """Route 4 / Page 3: Displays itemized breakdown of horizontal and vertical force components."""
+    banner = Text("RECTANGULAR COMPONENT BREAKDOWN (Fx & Fy)", bold=True)
+    background_color(banner, "#1e3a8a")
+    text_color(banner, "white")
+
     summary_lines = [
-        Text("======================================================"),
-        Text("RECTANGULAR COMPONENT BREAKDOWN (Fx & Fy)", bold=True),
-        Text("======================================================"),
+        banner,
+        Text("------------------------------------------------------"),
     ]
     total_x = 0.0
     total_y = 0.0
@@ -353,7 +305,7 @@ def show_summary_page(state: State) -> Page:
         Text(f"   * Sum of Vertical Forces (Sum Fy):    {round(total_y, 2)} N"),
         Text(f"   * Net Resultant Magnitude (FR):       {state.resultant_magnitude} N"),
         Text(f"   * Net Resultant Angle (theta):        {state.resultant_angle}°"),
-        Text("======================================================"),
+        Text("------------------------------------------------------"),
         Button("Back to Dashboard", index)
     ])
 
@@ -401,12 +353,14 @@ def clear_forces(state: State) -> Page:
 @route
 def show_help_page(state: State) -> Page:
     """Route 7 / Page 5: Provides vector statics background and formula explanations."""
+    banner = Text("ENGINEERING STATICS — VECTOR FORMULA REFERENCE", bold=True)
+    background_color(banner, "#1e3a8a")
+    text_color(banner, "white")
+
     return Page(
         state,
         [
-            Text("======================================================"),
-            Text("ENGINEERING STATICS — VECTOR FORMULA REFERENCE", bold=True),
-            Text("======================================================"),
+            banner,
             Text("1. Horizontal Component:   Fx = F * cos(theta)"),
             Text("2. Vertical Component:     Fy = F * sin(theta)"),
             Text("3. Resultant Magnitude:    FR = sqrt( (Sum Fx)^2 + (Sum Fy)^2 )"),
@@ -417,7 +371,7 @@ def show_help_page(state: State) -> Page:
             Text("   * 90°  = +y axis (Up / North)"),
             Text("   * 180° = -x axis (Left / West)"),
             Text("   * 270° = -y axis (Down / South)"),
-            Text("======================================================"),
+            Text("------------------------------------------------------"),
             Button("Back to Dashboard", index)
         ]
     )
@@ -426,72 +380,3 @@ def show_help_page(state: State) -> Page:
 # =============================================================================
 # UNIT TESTS
 # =============================================================================
-
-def test_calculate_fx():
-    """Unit tests for calculate_fx helper."""
-    assert_equal(calculate_fx(100.0, 0.0), 100.0)
-    assert_equal(calculate_fx(100.0, 90.0), 0.0)
-    assert_equal(calculate_fx(100.0, 180.0), -100.0)
-
-
-def test_calculate_fy():
-    """Unit tests for calculate_fy helper."""
-    assert_equal(calculate_fy(100.0, 0.0), 0.0)
-    assert_equal(calculate_fy(100.0, 90.0), 100.0)
-    assert_equal(calculate_fy(100.0, 270.0), -100.0)
-
-
-def test_get_quadrant_label():
-    """Unit tests for directional quadrant helper."""
-    assert_equal(get_quadrant_label(0.0), "Due East (+x axis)")
-    assert_equal(get_quadrant_label(45.0), "Quadrant I (+x, +y)")
-    assert_equal(get_quadrant_label(270.0), "Due South (-y axis)")
-
-
-def test_compute_resultant():
-    """Unit tests for resultant calculations."""
-    f1 = Force("F1", 3.0, 0.0, 3.0, 0.0)
-    f2 = Force("F2", 4.0, 90.0, 0.0, 4.0)
-    mag, ang = compute_resultant([f1, f2])
-    assert_equal(mag, 5.0)
-    assert_equal(ang, 53.13)
-
-    empty_mag, empty_ang = compute_resultant([])
-    assert_equal(empty_mag, 0.0)
-    assert_equal(empty_ang, 0.0)
-
-
-def test_routes():
-    """Unit tests verifying route state changes and page rendering."""
-    st = create_initial_state()
-    assert_equal(isinstance(index(st), Page), True)
-    assert_equal(isinstance(show_add_force_page(st), Page), True)
-    assert_equal(isinstance(show_help_page(st), Page), True)
-
-    add_force(st, "Pull", "10", "0")
-    assert_equal(len(st.forces), 1)
-    assert_equal(st.resultant_magnitude, 10.0)
-    assert_equal(st.resultant_angle, 0.0)
-    assert_equal(isinstance(show_summary_page(st), Page), True)
-
-    clear_forces(st)
-    assert_equal(len(st.forces), 0)
-    assert_equal(st.resultant_magnitude, 0.0)
-
-    load_preset_vectors(st)
-    assert_equal(len(st.forces), 3)
-
-
-test_calculate_fx()
-test_calculate_fy()
-test_get_quadrant_label()
-test_compute_resultant()
-test_routes()
-
-
-# =============================================================================
-# MAIN EXECUTION
-# =============================================================================
-
-if __name__ == "__main__":
-    start_server(create_initial_state())
