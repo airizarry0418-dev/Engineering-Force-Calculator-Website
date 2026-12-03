@@ -3,7 +3,7 @@ CISC 106 Final Project: 2D Force Vector Calculator
 Author: Alex Irizarry
 Description: A Drafter web application that helps engineering students break down
              2D force vectors into x/y components and calculate overall magnitude
-             and direction angle.
+             and direction angle, complete with live SVG vector artwork.
 """
 
 from dataclasses import dataclass
@@ -25,15 +25,28 @@ except ImportError:
     sys.modules["crypto_tools"] = mock_crypto
 
 from drafter import (
-    route, Page, Text, Button, TextBox, Row,
-    start_server, set_site_information
+    route, Page, Text, Button, TextBox, Row, SVG,
+    start_server, set_site_information, set_website_title,
+    set_website_theme, add_website_css
 )
 from bakery import assert_equal
 
 
 # =============================================================================
-# SITE CONFIGURATION (Must be at module top-level for GitHub deployment)
+# SITE CONFIGURATION & BUILT-IN THEME (Runs at module level before build)
 # =============================================================================
+
+set_website_title("2D Force Vector Calculator")
+set_website_theme("dark")  # Official Drafter bundled theme: "default", "dark", or "none"
+
+add_website_css(
+    "body",
+    "font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6;"
+)
+add_website_css(
+    "button",
+    "border-radius: 6px; font-weight: 600; margin: 4px; padding: 8px 14px;"
+)
 
 set_site_information(
     author="Alex Irizarry",
@@ -68,7 +81,7 @@ class State:
 
 
 # =============================================================================
-# HELPER / MATH FUNCTIONS
+# HELPER / MATH & ARTWORK FUNCTIONS
 # =============================================================================
 
 def calculate_fx(magnitude: float, angle_degrees: float) -> float:
@@ -125,6 +138,60 @@ def compute_resultant(forces: list[Force]) -> tuple[float, float]:
     return net_magnitude, net_angle
 
 
+def build_vector_diagram(forces: list[Force], res_mag: float, res_ang: float) -> SVG:
+    """Generates live SVG vector artwork plotting all active forces and the resultant."""
+    cx, cy = 140, 140
+    max_radius = 100.0
+    max_force = max([f.magnitude for f in forces] + [res_mag, 1.0])
+    scale = max_radius / max_force
+
+    # Draw individual applied forces in cyan
+    force_lines = ""
+    for f in forces:
+        rad = math.radians(f.angle)
+        end_x = round(cx + (f.magnitude * scale) * math.cos(rad), 1)
+        end_y = round(cy - (f.magnitude * scale) * math.sin(rad), 1)
+        force_lines += (
+            f'<line x1="{cx}" y1="{cy}" x2="{end_x}" y2="{end_y}" '
+            f'stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="4,2" />'
+            f'<circle cx="{end_x}" cy="{end_y}" r="3.5" fill="#38bdf8" />'
+        )
+
+    # Draw net resultant vector in bright amber/gold
+    resultant_svg = ""
+    if res_mag > 0:
+        res_rad = math.radians(res_ang)
+        rx = round(cx + (res_mag * scale) * math.cos(res_rad), 1)
+        ry = round(cy - (res_mag * scale) * math.sin(res_rad), 1)
+        resultant_svg = (
+            f'<line x1="{cx}" y1="{cy}" x2="{rx}" y2="{ry}" '
+            f'stroke="#f59e0b" stroke-width="4" />'
+            f'<circle cx="{rx}" cy="{ry}" r="5" fill="#f59e0b" />'
+            f'<text x="{rx + 6}" y="{ry - 6}" fill="#fbbf24" font-size="11" '
+            f'font-weight="bold">FR ({res_mag} N)</text>'
+        )
+
+    svg_markup = f"""
+    <svg width="280" height="280" viewBox="0 0 280 280"
+         style="background:#0f172a; border:1px solid #334155; border-radius:10px; margin:8px 0;">
+        <!-- Subtle coordinate grid circles -->
+        <circle cx="{cx}" cy="{cy}" r="50" fill="none" stroke="#1e293b" stroke-width="1" />
+        <circle cx="{cx}" cy="{cy}" r="100" fill="none" stroke="#1e293b" stroke-width="1" />
+        <!-- X and Y axes -->
+        <line x1="20" y1="{cy}" x2="260" y2="{cy}" stroke="#475569" stroke-width="1.5" />
+        <line x1="{cx}" y1="20" x2="{cx}" y2="260" stroke="#475569" stroke-width="1.5" />
+        <!-- Axis Labels -->
+        <text x="245" y="{cy - 6}" fill="#94a3b8" font-size="11">+x</text>
+        <text x="{cx + 6}" y="32" fill="#94a3b8" font-size="11">+y</text>
+        {force_lines}
+        {resultant_svg}
+        <!-- Origin Pin -->
+        <circle cx="{cx}" cy="{cy}" r="4" fill="#f8fafc" />
+    </svg>
+    """
+    return SVG(svg_markup)
+
+
 def create_initial_state() -> State:
     """Creates a default state with no active forces."""
     return State(
@@ -141,7 +208,7 @@ def create_initial_state() -> State:
 
 @route
 def index(state: State) -> Page:
-    """Route 1 / Page 1: Renders the main dashboard with active forces and net results."""
+    """Route 1 / Page 1: Renders the main dashboard with active forces, SVG plot, and results."""
     force_rows = []
     for idx, f in enumerate(state.forces, start=1):
         force_rows.append(
@@ -162,28 +229,35 @@ def index(state: State) -> Page:
         else "Static Equilibrium (0.0 N)"
     )
 
+    diagram = build_vector_diagram(
+        state.forces,
+        state.resultant_magnitude,
+        state.resultant_angle
+    )
+
     header = [
-        Text("══════════════════════════════════════════════════════"),
-        Text("⚡ 2D ENGINEERING STATICS — FORCE VECTOR SOLVER", bold=True),
-        Text("══════════════════════════════════════════════════════"),
-        Text(f"📣 Status: {state.status_message}"),
+        Text("2D ENGINEERING STATICS — FORCE VECTOR SOLVER", bold=True),
+        Text(f"Status: {state.status_message}"),
         Text("──────────────────────────────────────────────────────"),
-        Text(f"📌 ACTIVE FORCE SYSTEM ({len(state.forces)} Vector(s))", bold=True),
+        Text("LIVE FREE-BODY VECTOR DIAGRAM (Cyan = Applied | Gold = Resultant)", bold=True),
+        diagram,
+        Text("──────────────────────────────────────────────────────"),
+        Text(f"ACTIVE FORCE SYSTEM ({len(state.forces)} Vector(s))", bold=True),
     ]
 
     footer = [
         Text("──────────────────────────────────────────────────────"),
-        Text("🎯 NET RESULTANT VECTOR", bold=True),
+        Text("NET RESULTANT VECTOR", bold=True),
         Text(f"   • Resultant Magnitude (FR):  {state.resultant_magnitude} N"),
         Text(f"   • Direction Angle (θ):       {state.resultant_angle}°"),
         Text(f"   • Vector Orientation:        {quadrant_info}"),
-        Text("══════════════════════════════════════════════════════"),
+        Text("──────────────────────────────────────────────────────"),
         Row([
             Button("+ Add New Force", show_add_force_page),
-            Button("📊 Component Breakdown", show_summary_page),
-            Button("⚙️ Load Presets", load_preset_vectors),
-            Button("🗑️ Clear All", clear_forces),
-            Button("📘 Formula Guide", show_help_page)
+            Button("Component Breakdown", show_summary_page),
+            Button("Load Presets", load_preset_vectors),
+            Button("Clear All", clear_forces),
+            Button("Formula Guide", show_help_page)
         ])
     ]
 
@@ -196,21 +270,19 @@ def show_add_force_page(state: State) -> Page:
     return Page(
         state,
         [
-            Text("══════════════════════════════════════════════════════"),
-            Text("➕ ADD NEW 2D FORCE VECTOR", bold=True),
-            Text("══════════════════════════════════════════════════════"),
+            Text("ADD NEW 2D FORCE VECTOR", bold=True),
             Text("Enter the vector label, magnitude in Newtons, and standard angle:"),
             Text("──────────────────────────────────────────────────────"),
             Text("1. Force Label (e.g., Cable Tension A, Applied Load):"),
             TextBox("force_name", "Cable Tension A"),
-            Text("2. Force Magnitude in Newtons (must be ≥ 0):"),
+            Text("2. Force Magnitude in Newtons (must be >= 0):"),
             TextBox("magnitude", "100"),
             Text("3. Direction Angle in Degrees (counterclockwise from +x axis):"),
             TextBox("angle", "45"),
             Text("──────────────────────────────────────────────────────"),
             Row([
-                Button("✅ Submit Force", add_force),
-                Button("↩️ Cancel", index)
+                Button("Submit Force", add_force),
+                Button("Cancel", index)
             ])
         ]
     )
@@ -251,9 +323,8 @@ def add_force(state: State, force_name: str, magnitude: str, angle: str) -> Page
 def show_summary_page(state: State) -> Page:
     """Route 4 / Page 3: Displays itemized breakdown of horizontal and vertical force components."""
     summary_lines = [
-        Text("══════════════════════════════════════════════════════"),
-        Text("📊 RECTANGULAR COMPONENT BREAKDOWN (Fx & Fy)", bold=True),
-        Text("══════════════════════════════════════════════════════"),
+        Text("RECTANGULAR COMPONENT BREAKDOWN (Fx & Fy)", bold=True),
+        Text("──────────────────────────────────────────────────────"),
     ]
     total_x = 0.0
     total_y = 0.0
@@ -273,13 +344,13 @@ def show_summary_page(state: State) -> Page:
 
     summary_lines.extend([
         Text("──────────────────────────────────────────────────────"),
-        Text("∑ EQUILIBRIUM COMPONENT SUMS", bold=True),
-        Text(f"   • Sum of Horizontal Forces (∑Fx):  {round(total_x, 2)} N"),
-        Text(f"   • Sum of Vertical Forces (∑Fy):    {round(total_y, 2)} N"),
+        Text("EQUILIBRIUM COMPONENT SUMS", bold=True),
+        Text(f"   • Sum of Horizontal Forces (ΣFx):  {round(total_x, 2)} N"),
+        Text(f"   • Sum of Vertical Forces (ΣFy):    {round(total_y, 2)} N"),
         Text(f"   • Net Resultant Magnitude (FR):    {state.resultant_magnitude} N"),
         Text(f"   • Net Resultant Angle (θ):         {state.resultant_angle}°"),
-        Text("══════════════════════════════════════════════════════"),
-        Button("↩️ Back to Dashboard", index)
+        Text("──────────────────────────────────────────────────────"),
+        Button("Back to Dashboard", index)
     ])
 
     return Page(state, summary_lines)
@@ -326,24 +397,36 @@ def clear_forces(state: State) -> Page:
 @route
 def show_help_page(state: State) -> Page:
     """Route 7 / Page 5: Provides vector statics background and formula explanations."""
+    diagram_ref = SVG("""
+    <svg width="260" height="160" viewBox="0 0 260 160"
+         style="background:#0f172a; border:1px solid #334155; border-radius:10px; margin:8px 0;">
+        <line x1="40" y1="130" x2="220" y2="130" stroke="#38bdf8" stroke-width="3" />
+        <line x1="220" y1="130" x2="220" y2="30" stroke="#34d399" stroke-width="3" stroke-dasharray="4,2" />
+        <line x1="40" y1="130" x2="220" y2="30" stroke="#f59e0b" stroke-width="3.5" />
+        <text x="115" y="148" fill="#38bdf8" font-size="12" font-weight="bold">Fx = F·cos(θ)</text>
+        <text x="155" y="80" fill="#34d399" font-size="12" font-weight="bold">Fy = F·sin(θ)</text>
+        <text x="95" y="65" fill="#fbbf24" font-size="12" font-weight="bold">F (Magnitude)</text>
+        <text x="72" y="122" fill="#f8fafc" font-size="11">θ</text>
+    </svg>
+    """)
+
     return Page(
         state,
         [
-            Text("══════════════════════════════════════════════════════"),
-            Text("📘 ENGINEERING STATICS — VECTOR FORMULA REFERENCE", bold=True),
-            Text("══════════════════════════════════════════════════════"),
+            Text("ENGINEERING STATICS — VECTOR FORMULA REFERENCE", bold=True),
+            diagram_ref,
             Text("1. Horizontal Component:   Fx = F · cos(θ)"),
             Text("2. Vertical Component:     Fy = F · sin(θ)"),
             Text("3. Resultant Magnitude:    FR = √( (∑Fx)² + (∑Fy)² )"),
             Text("4. Resultant Direction:    θ  = atan2( ∑Fy, ∑Fx )"),
             Text("──────────────────────────────────────────────────────"),
-            Text("🧭 Standard Angle Conventions:", bold=True),
+            Text("Standard Angle Conventions:", bold=True),
             Text("   • 0°   = +x axis (Right / East)"),
             Text("   • 90°  = +y axis (Up / North)"),
             Text("   • 180° = -x axis (Left / West)"),
             Text("   • 270° = -y axis (Down / South)"),
-            Text("══════════════════════════════════════════════════════"),
-            Button("↩️ Back to Dashboard", index)
+            Text("──────────────────────────────────────────────────────"),
+            Button("Back to Dashboard", index)
         ]
     )
 
