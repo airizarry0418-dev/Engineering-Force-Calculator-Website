@@ -32,7 +32,7 @@ from bakery import assert_equal
 
 
 # =============================================================================
-# SITE CONFIGURATION (Must be at module top-level for GitHub deployment)
+# SITE CONFIGURATION
 # =============================================================================
 
 set_site_information(
@@ -131,7 +131,7 @@ def create_initial_state() -> State:
         forces=[],
         resultant_magnitude=0.0,
         resultant_angle=0.0,
-        status_message="Ready — add a force vector or load an engineering preset."
+        status_message="Ready - add a force vector or load an engineering preset."
     )
 
 
@@ -146,14 +146,14 @@ def index(state: State) -> Page:
     for idx, f in enumerate(state.forces, start=1):
         force_rows.append(
             Text(
-                f"  [{idx}] {f.name}  |  {f.magnitude} N @ {f.angle}°  "
-                f"->  Fx = {f.fx} N, Fy = {f.fy} N"
+                f"  [{idx}] {f.name} | {f.magnitude} N @ {f.angle} deg "
+                f"-> Fx = {f.fx} N, Fy = {f.fy} N"
             )
         )
 
     if not force_rows:
         force_rows.append(
-            Text("  (No active forces — click '+ Add New Force' or 'Load Presets' below)")
+            Text("  (No active forces - click '+ Add New Force' or 'Load Presets' below)")
         )
 
     quadrant_info = (
@@ -164,7 +164,7 @@ def index(state: State) -> Page:
 
     header = [
         Text("======================================================"),
-        Text("2D ENGINEERING STATICS — FORCE VECTOR SOLVER", bold=True),
+        Text("2D ENGINEERING STATICS - FORCE VECTOR SOLVER", bold=True),
         Text("======================================================"),
         Text(f"Status: {state.status_message}"),
         Text("------------------------------------------------------"),
@@ -175,7 +175,7 @@ def index(state: State) -> Page:
         Text("------------------------------------------------------"),
         Text("NET RESULTANT VECTOR", bold=True),
         Text(f"   * Resultant Magnitude (FR):  {state.resultant_magnitude} N"),
-        Text(f"   * Direction Angle (theta):   {state.resultant_angle}°"),
+        Text(f"   * Direction Angle (theta):   {state.resultant_angle} deg"),
         Text(f"   * Vector Orientation:        {quadrant_info}"),
         Text("======================================================"),
         Row([
@@ -241,7 +241,7 @@ def add_force(state: State, force_name: str, magnitude: str, angle: str) -> Page
     state.forces.append(new_force)
     state.resultant_magnitude, state.resultant_angle = compute_resultant(state.forces)
     state.status_message = (
-        f"Added '{new_force.name}' ({mag_val} N @ {ang_val}°) to force system."
+        f"Added '{new_force.name}' ({mag_val} N @ {ang_val} deg) to force system."
     )
 
     return index(state)
@@ -264,8 +264,8 @@ def show_summary_page(state: State) -> Page:
         for f in state.forces:
             summary_lines.append(
                 Text(
-                    f"  * {f.name} ({f.magnitude} N @ {f.angle}°)  ->  "
-                    f"Fx = {f.fx} N  |  Fy = {f.fy} N"
+                    f"  * {f.name} ({f.magnitude} N @ {f.angle} deg) -> "
+                    f"Fx = {f.fx} N | Fy = {f.fy} N"
                 )
             )
             total_x += f.fx
@@ -277,7 +277,7 @@ def show_summary_page(state: State) -> Page:
         Text(f"   * Sum of Horizontal Forces (Sum Fx):  {round(total_x, 2)} N"),
         Text(f"   * Sum of Vertical Forces (Sum Fy):    {round(total_y, 2)} N"),
         Text(f"   * Net Resultant Magnitude (FR):       {state.resultant_magnitude} N"),
-        Text(f"   * Net Resultant Angle (theta):        {state.resultant_angle}°"),
+        Text(f"   * Net Resultant Angle (theta):        {state.resultant_angle} deg"),
         Text("======================================================"),
         Button("Back to Dashboard", index)
     ])
@@ -330,7 +330,7 @@ def show_help_page(state: State) -> Page:
         state,
         [
             Text("======================================================"),
-            Text("ENGINEERING STATICS — VECTOR FORMULA REFERENCE", bold=True),
+            Text("ENGINEERING STATICS - VECTOR FORMULA REFERENCE", bold=True),
             Text("======================================================"),
             Text("1. Horizontal Component:   Fx = F * cos(theta)"),
             Text("2. Vertical Component:     Fy = F * sin(theta)"),
@@ -338,10 +338,10 @@ def show_help_page(state: State) -> Page:
             Text("4. Resultant Direction:    theta = atan2( Sum Fy, Sum Fx )"),
             Text("------------------------------------------------------"),
             Text("Standard Angle Conventions:", bold=True),
-            Text("   * 0°   = +x axis (Right / East)"),
-            Text("   * 90°  = +y axis (Up / North)"),
-            Text("   * 180° = -x axis (Left / West)"),
-            Text("   * 270° = -y axis (Down / South)"),
+            Text("   * 0 deg   = +x axis (Right / East)"),
+            Text("   * 90 deg  = +y axis (Up / North)"),
+            Text("   * 180 deg = -x axis (Left / West)"),
+            Text("   * 270 deg = -y axis (Down / South)"),
             Text("======================================================"),
             Button("Back to Dashboard", index)
         ]
