@@ -5,6 +5,81 @@ Description: A Drafter web application that helps engineering students break dow
              2D force vectors into x/y components and calculate overall magnitude
              and direction angle.
 """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drafter Theme Example</title>
+  <script src="https://tailwindcss.com"></script>
+
+  <!-- 1. CSS Theme Variables -->
+  <style>
+    :root {
+      --bg-primary: #ffffff;
+      --bg-card: #f3f4f6;
+      --text-primary: #111827;
+      --text-muted: #4b5563;
+      --accent: #2563eb;
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0f172a;
+      --bg-card: #1e293b;
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-8">
+
+  <!-- 2. Header with Theme Toggle Button -->
+  <header class="max-w-3xl mx-auto flex justify-between items-center mb-10">
+    <h1 class="text-2xl font-bold">My Drafter Site</h1>
+    <button
+      id="theme-toggle"
+      class="px-4 py-2 rounded-lg bg-[var(--accent)] text-white font-medium hover:opacity-90"
+    >
+      Switch Theme
+    </button>
+  </header>
+
+  <!-- 3. Layout Card Using Theme Variables -->
+  <main class="max-w-3xl mx-auto">
+    <div class="bg-[var(--bg-card)] p-6 rounded-2xl shadow-sm">
+      <h2 class="text-xl font-semibold mb-2">Bento Card Section</h2>
+      <p class="text-[var(--text-muted)]">
+        This card automatically changes its background and text colors when you click the button above.
+      </p>
+    </div>
+  </main>
+
+  <!-- 4. JavaScript to Switch & Save Theme -->
+  <script>
+    const toggle = document.getElementById('theme-toggle');
+    const root = document.documentElement;
+
+    if (localStorage.getItem('theme') === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+    }
+
+    toggle.addEventListener('click', () => {
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      const nextTheme = isDark ? 'light' : 'dark';
+      root.setAttribute('data-theme', nextTheme);
+      localStorage.setItem('theme', nextTheme);
+    });
+  </script>
+
+</body>
+</html>
 
 from dataclasses import dataclass
 import math
