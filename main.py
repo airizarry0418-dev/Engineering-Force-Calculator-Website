@@ -26,27 +26,30 @@ except ImportError:
 
 from drafter import (
     route, Page, Text, Button, TextBox, Row,
-    start_server, set_site_information,
-    add_website_css, background_color, text_color
+    start_server, set_site_information, add_website_css
 )
 from bakery import assert_equal
 
 
 # =============================================================================
-# SITE CONFIGURATION & PAGE BACKGROUND CSS (Must be at module top-level)
+# SITE CONFIGURATION & PAGE BACKGROUND CSS (Module top-level)
 # =============================================================================
 
 add_website_css(
     "body",
-    "background-color: #f1f5f9; color: #0f172a; font-family: 'Segoe UI', Arial, sans-serif; padding: 20px;"
+    "background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', Arial, sans-serif; padding: 24px;"
+)
+add_website_css(
+    "p",
+    "background-color: #1e293b; border-left: 4px solid #38bdf8; padding: 8px 12px; border-radius: 4px; margin: 6px 0;"
 )
 add_website_css(
     "button",
-    "background-color: #1e3a8a; color: white; border: none; border-radius: 6px; padding: 8px 14px; margin: 4px; cursor: pointer;"
+    "background-color: #2563eb; color: #ffffff; border: none; border-radius: 6px; padding: 10px 16px; margin: 4px; font-weight: bold; cursor: pointer;"
 )
 add_website_css(
     "input",
-    "background-color: #ffffff; border: 1px solid #94a3b8; border-radius: 4px; padding: 6px;"
+    "background-color: #334155; color: #ffffff; border: 1px solid #64748b; border-radius: 4px; padding: 8px;"
 )
 
 set_site_information(
@@ -149,14 +152,6 @@ def create_initial_state() -> State:
     )
 
 
-def make_banner(title: str) -> Text:
-    """Creates a styled header banner with a navy background and white text."""
-    banner = Text(f"  {title}  ", bold=True)
-    background_color(banner, "#1e3a8a")
-    text_color(banner, "#ffffff")
-    return banner
-
-
 # =============================================================================
 # DRAFTER ROUTES & PAGES
 # =============================================================================
@@ -166,17 +161,17 @@ def index(state: State) -> Page:
     """Route 1 / Page 1: Renders the main dashboard with active forces and net results."""
     force_rows = []
     for idx, f in enumerate(state.forces, start=1):
-        row_item = Text(
-            f"  [{idx}] {f.name} | {f.magnitude} N @ {f.angle} deg "
-            f"-> Fx = {f.fx} N, Fy = {f.fy} N  "
+        force_rows.append(
+            Text(
+                f"[{idx}] {f.name} | {f.magnitude} N @ {f.angle} deg "
+                f"-> Fx = {f.fx} N, Fy = {f.fy} N"
+            )
         )
-        background_color(row_item, "#ffffff")
-        force_rows.append(row_item)
 
     if not force_rows:
-        empty_msg = Text("  (No active forces - click '+ Add New Force' or 'Load Presets' below)  ")
-        background_color(empty_msg, "#e2e8f0")
-        force_rows.append(empty_msg)
+        force_rows.append(
+            Text("(No active forces - click '+ Add New Force' or 'Load Presets' below)")
+        )
 
     quadrant_info = (
         get_quadrant_label(state.resultant_angle)
@@ -184,42 +179,17 @@ def index(state: State) -> Page:
         else "Static Equilibrium (0.0 N)"
     )
 
-    status_banner = Text(f"  Status: {state.status_message}  ", bold=True)
-    if "Error" in state.status_message:
-        background_color(status_banner, "#fee2e2")
-        text_color(status_banner, "#991b1b")
-    else:
-        background_color(status_banner, "#dcfce7")
-        text_color(status_banner, "#166534")
-
-    res_header = Text("  NET RESULTANT VECTOR  ", bold=True)
-    background_color(res_header, "#0f172a")
-    text_color(res_header, "#38bdf8")
-
-    res_mag = Text(f"   * Resultant Magnitude (FR):  {state.resultant_magnitude} N  ", bold=True)
-    background_color(res_mag, "#e0f2fe")
-    text_color(res_mag, "#0369a1")
-
-    res_ang = Text(f"   * Direction Angle (theta):   {state.resultant_angle} deg  ")
-    background_color(res_ang, "#e0f2fe")
-
-    res_quad = Text(f"   * Vector Orientation:        {quadrant_info}  ")
-    background_color(res_quad, "#e0f2fe")
-
     header = [
-        make_banner("2D ENGINEERING STATICS - FORCE VECTOR SOLVER"),
-        status_banner,
-        Text("------------------------------------------------------"),
+        Text("2D ENGINEERING STATICS - FORCE VECTOR SOLVER", bold=True),
+        Text(f"Status: {state.status_message}"),
         Text(f"ACTIVE FORCE SYSTEM ({len(state.forces)} Vector(s))", bold=True),
     ]
 
     footer = [
-        Text("------------------------------------------------------"),
-        res_header,
-        res_mag,
-        res_ang,
-        res_quad,
-        Text("------------------------------------------------------"),
+        Text("NET RESULTANT VECTOR", bold=True),
+        Text(f"* Resultant Magnitude (FR):  {state.resultant_magnitude} N"),
+        Text(f"* Direction Angle (theta):   {state.resultant_angle} deg"),
+        Text(f"* Vector Orientation:        {quadrant_info}"),
         Row([
             Button("+ Add New Force", show_add_force_page),
             Button("Component Breakdown", show_summary_page),
@@ -238,16 +208,14 @@ def show_add_force_page(state: State) -> Page:
     return Page(
         state,
         [
-            make_banner("ADD NEW 2D FORCE VECTOR"),
+            Text("ADD NEW 2D FORCE VECTOR", bold=True),
             Text("Enter the vector label, magnitude in Newtons, and standard angle:"),
-            Text("------------------------------------------------------"),
             Text("1. Force Label (e.g., Cable Tension A, Applied Load):", bold=True),
             TextBox("force_name", "Cable Tension A"),
             Text("2. Force Magnitude in Newtons (must be >= 0):", bold=True),
             TextBox("magnitude", "100"),
             Text("3. Direction Angle in Degrees (counterclockwise from +x axis):", bold=True),
             TextBox("angle", "45"),
-            Text("------------------------------------------------------"),
             Row([
                 Button("Submit Force", add_force),
                 Button("Cancel", index)
@@ -291,52 +259,30 @@ def add_force(state: State, force_name: str, magnitude: str, angle: str) -> Page
 def show_summary_page(state: State) -> Page:
     """Route 4 / Page 3: Displays itemized breakdown of horizontal and vertical force components."""
     summary_lines = [
-        make_banner("RECTANGULAR COMPONENT BREAKDOWN (Fx & Fy)"),
-        Text("------------------------------------------------------"),
+        Text("RECTANGULAR COMPONENT BREAKDOWN (Fx & Fy)", bold=True),
     ]
     total_x = 0.0
     total_y = 0.0
 
     if not state.forces:
-        empty_msg = Text("  No forces available to break down.  ")
-        background_color(empty_msg, "#e2e8f0")
-        summary_lines.append(empty_msg)
+        summary_lines.append(Text("No forces available to break down."))
     else:
         for f in state.forces:
-            line = Text(
-                f"  * {f.name} ({f.magnitude} N @ {f.angle} deg) -> "
-                f"Fx = {f.fx} N | Fy = {f.fy} N  "
+            summary_lines.append(
+                Text(
+                    f"* {f.name} ({f.magnitude} N @ {f.angle} deg) -> "
+                    f"Fx = {f.fx} N | Fy = {f.fy} N"
+                )
             )
-            background_color(line, "#ffffff")
-            summary_lines.append(line)
             total_x += f.fx
             total_y += f.fy
 
-    sums_header = Text("  EQUILIBRIUM COMPONENT SUMS  ", bold=True)
-    background_color(sums_header, "#0f172a")
-    text_color(sums_header, "#38bdf8")
-
-    sum_x_line = Text(f"   * Sum of Horizontal Forces (Sum Fx):  {round(total_x, 2)} N  ")
-    background_color(sum_x_line, "#e0f2fe")
-
-    sum_y_line = Text(f"   * Sum of Vertical Forces (Sum Fy):    {round(total_y, 2)} N  ")
-    background_color(sum_y_line, "#e0f2fe")
-
-    res_mag_line = Text(f"   * Net Resultant Magnitude (FR):       {state.resultant_magnitude} N  ", bold=True)
-    background_color(res_mag_line, "#e0f2fe")
-    text_color(res_mag_line, "#0369a1")
-
-    res_ang_line = Text(f"   * Net Resultant Angle (theta):        {state.resultant_angle} deg  ")
-    background_color(res_ang_line, "#e0f2fe")
-
     summary_lines.extend([
-        Text("------------------------------------------------------"),
-        sums_header,
-        sum_x_line,
-        sum_y_line,
-        res_mag_line,
-        res_ang_line,
-        Text("------------------------------------------------------"),
+        Text("EQUILIBRIUM COMPONENT SUMS", bold=True),
+        Text(f"* Sum of Horizontal Forces (Sum Fx):  {round(total_x, 2)} N"),
+        Text(f"* Sum of Vertical Forces (Sum Fy):    {round(total_y, 2)} N"),
+        Text(f"* Net Resultant Magnitude (FR):       {state.resultant_magnitude} N"),
+        Text(f"* Net Resultant Angle (theta):        {state.resultant_angle} deg"),
         Button("Back to Dashboard", index)
     ])
 
@@ -384,32 +330,19 @@ def clear_forces(state: State) -> Page:
 @route
 def show_help_page(state: State) -> Page:
     """Route 7 / Page 5: Provides vector statics background and formula explanations."""
-    f1 = Text("  1. Horizontal Component:   Fx = F * cos(theta)  ")
-    f2 = Text("  2. Vertical Component:     Fy = F * sin(theta)  ")
-    f3 = Text("  3. Resultant Magnitude:    FR = sqrt( (Sum Fx)^2 + (Sum Fy)^2 )  ")
-    f4 = Text("  4. Resultant Direction:    theta = atan2( Sum Fy, Sum Fx )  ")
-    for item in (f1, f2, f3, f4):
-        background_color(item, "#ffffff")
-
-    conv_header = Text("  Standard Angle Conventions:  ", bold=True)
-    background_color(conv_header, "#0f172a")
-    text_color(conv_header, "#38bdf8")
-
     return Page(
         state,
         [
-            make_banner("ENGINEERING STATICS - VECTOR FORMULA REFERENCE"),
-            f1,
-            f2,
-            f3,
-            f4,
-            Text("------------------------------------------------------"),
-            conv_header,
-            Text("   * 0 deg   = +x axis (Right / East)"),
-            Text("   * 90 deg  = +y axis (Up / North)"),
-            Text("   * 180 deg = -x axis (Left / West)"),
-            Text("   * 270 deg = -y axis (Down / South)"),
-            Text("------------------------------------------------------"),
+            Text("ENGINEERING STATICS - VECTOR FORMULA REFERENCE", bold=True),
+            Text("1. Horizontal Component:   Fx = F * cos(theta)"),
+            Text("2. Vertical Component:     Fy = F * sin(theta)"),
+            Text("3. Resultant Magnitude:    FR = sqrt( (Sum Fx)^2 + (Sum Fy)^2 )"),
+            Text("4. Resultant Direction:    theta = atan2( Sum Fy, Sum Fx )"),
+            Text("Standard Angle Conventions:", bold=True),
+            Text("* 0 deg   = +x axis (Right / East)"),
+            Text("* 90 deg  = +y axis (Up / North)"),
+            Text("* 180 deg = -x axis (Left / West)"),
+            Text("* 270 deg = -y axis (Down / South)"),
             Button("Back to Dashboard", index)
         ]
     )
