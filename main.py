@@ -36,11 +36,11 @@ from bakery import assert_equal
 # =============================================================================
 
 add_website_css(
-    "body",
-    "background-color: #0f172a; color: #ffffff; font-family: 'Segoe UI', Arial, sans-serif; padding: 24px;"
+    "body, main, form",
+    "background-color: #0f172a; color: #ffffff !important; font-family: 'Segoe UI', Arial, sans-serif; padding: 24px;"
 )
 add_website_css(
-    "p, span, div, label",
+    "*",
     "color: #ffffff !important;"
 )
 add_website_css(
@@ -49,11 +49,11 @@ add_website_css(
 )
 add_website_css(
     "button",
-    "background-color: #2563eb; color: #ffffff; border: none; border-radius: 6px; padding: 10px 16px; margin: 4px; font-weight: bold; cursor: pointer;"
+    "background-color: #2563eb; color: #ffffff !important; border: none; border-radius: 6px; padding: 10px 16px; margin: 4px; font-weight: bold; cursor: pointer;"
 )
 add_website_css(
     "input",
-    "background-color: #334155; color: #ffffff; border: 1px solid #64748b; border-radius: 4px; padding: 8px;"
+    "background-color: #334155; color: #ffffff !important; border: 1px solid #64748b; border-radius: 4px; padding: 8px;"
 )
 
 set_site_information(
@@ -365,62 +365,4 @@ def test_calculate_fx():
 
 def test_calculate_fy():
     """Unit tests for calculate_fy helper."""
-    assert_equal(calculate_fy(100.0, 0.0), 0.0)
-    assert_equal(calculate_fy(100.0, 90.0), 100.0)
-    assert_equal(calculate_fy(100.0, 270.0), -100.0)
-
-
-def test_get_quadrant_label():
-    """Unit tests for directional quadrant helper."""
-    assert_equal(get_quadrant_label(0.0), "Due East (+x axis)")
-    assert_equal(get_quadrant_label(45.0), "Quadrant I (+x, +y)")
-    assert_equal(get_quadrant_label(270.0), "Due South (-y axis)")
-
-
-def test_compute_resultant():
-    """Unit tests for resultant calculations."""
-    f1 = Force("F1", 3.0, 0.0, 3.0, 0.0)
-    f2 = Force("F2", 4.0, 90.0, 0.0, 4.0)
-    mag, ang = compute_resultant([f1, f2])
-    assert_equal(mag, 5.0)
-    assert_equal(ang, 53.13)
-
-    empty_mag, empty_ang = compute_resultant([])
-    assert_equal(empty_mag, 0.0)
-    assert_equal(empty_ang, 0.0)
-
-
-def test_routes():
-    """Unit tests verifying route state changes and page rendering."""
-    st = create_initial_state()
-    assert_equal(isinstance(index(st), Page), True)
-    assert_equal(isinstance(show_add_force_page(st), Page), True)
-    assert_equal(isinstance(show_help_page(st), Page), True)
-
-    add_force(st, "Pull", "10", "0")
-    assert_equal(len(st.forces), 1)
-    assert_equal(st.resultant_magnitude, 10.0)
-    assert_equal(st.resultant_angle, 0.0)
-    assert_equal(isinstance(show_summary_page(st), Page), True)
-
-    clear_forces(st)
-    assert_equal(len(st.forces), 0)
-    assert_equal(st.resultant_magnitude, 0.0)
-
-    load_preset_vectors(st)
-    assert_equal(len(st.forces), 3)
-
-
-test_calculate_fx()
-test_calculate_fy()
-test_get_quadrant_label()
-test_compute_resultant()
-test_routes()
-
-
-# =============================================================================
-# MAIN EXECUTION
-# =============================================================================
-
-if __name__ == "__main__":
-    start_server(create_initial_state())
+    assert_equal(calculate_fy(1
