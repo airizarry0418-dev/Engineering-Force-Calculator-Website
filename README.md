@@ -1,4 +1,4 @@
-# drafter-deployment-template-v1
+# ENGINEERING FORCE CALCULATOR - DRAFTER APPLICATION
 #2D Engineering Statics — Force Vector Solver
 
 **Author:** Alex Irizarry (`irizarry@udel.edu`)  
