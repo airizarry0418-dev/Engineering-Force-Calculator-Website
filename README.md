@@ -1,5 +1,5 @@
 # drafter-deployment-template-v1
-# ⚡ 2D Engineering Statics — Force Vector Solver
+#2D Engineering Statics — Force Vector Solver
 
 **Author:** Alex Irizarry (`irizarry@udel.edu`)  
 **Course:** CISC 106 — General Computer Science for Engineers (University of Delaware)  
@@ -8,13 +8,13 @@
 
 ---
 
-## 📌 Overview
+##Overview
 
 The **2D Engineering Statics — Force Vector Solver** is an interactive web application built with Python and the **Drafter** framework. Designed for engineering students studying statics, the application decomposes 2D force vectors into their rectangular horizontal ($F_x$) and vertical ($F_y$) components and computes the net resultant force magnitude ($F_R$), direction angle ($\theta$), and coordinate quadrant orientation in real time.
 
 ---
 
-## ✨ Key Features
+##Key Features
 
 - **Real-Time Vector Decomposition:** Automatically resolves any applied force ($F$ in Newtons) and counterclockwise angle ($\theta$ in degrees from the $+x$ axis) into rectangular components:
   $$F_x = F \cdot \cos(\theta), \quad F_y = F \cdot \sin(\theta)$$
